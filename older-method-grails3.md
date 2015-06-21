@@ -1,0 +1,60 @@
+
+## TestController calling RemoteSSH
+```groovy
+
+  package testrssh
+
+  import grails.plugin.remotessh.RemoteSSH
+
+  class TestController {
+
+      def sshConfig
+
+      def index() {
+          RemoteSSH rsh = new RemoteSSH()
+          rsh.setHost('localhost')
+          rsh.setPort(22)
+          rsh.setUsercommand('whoami')
+          def g = rsh.Result(sshConfig)
+
+          render "---- ${g}"
+
+      }
+
+  }
+
+
+
+```
+
+
+
+
+# 2. Shell script example:
+I am about to pgrep mysqld then for the pid split out all of its running config then parse for datadir|socket|default-file and return the pid with those values starting with __:, all on one line.
+
+```bash
+	 mysqlpid=$(pgrep mysqld);for mid in $mysqlpid; do echo -n "__:$mid config is ";
+	 cfg1=$(ps wp $mid|grep $mid|sed -e 's/ \-/\n\-/g'|grep '^-'|egrep "datadir|socket|default-file"|tr  "\n\r" " ");
+	 echo  "$cfg1"; done
+```
+The above works fine on local terminal, and when if you do decide to create like example given at the very bottom to have a
+ domainclass manage scripts, you should be able to put above into the shell script textarea of your domainclass --> scriptContent.
+
+
+But in order to make it work via the service as is, additional \backslashes have to be added:
+
+
+```groovy
+	 String testscript2='mid=$(pgrep mysql);for mpid in $mid; do echo -n \"__:$mpid config is \";
+	 mdet=$(ps wp $mpid|grep $mpid|sed -e \'s/ \\-/\\n\\-/g\'|grep \'^-\'|egrep \"datadir|socket|default-file\"|tr  \"\\n\\r\" \" \");
+	 echo  \"$mdet\"; done'
+
+
+```
+With that in place it should connect to remote host run that script and look out for __: displaying this back to the screen
+
+
+2.1 Remove filter : basic replace, where __: was the filter:
+
+    return rsh.Result(remotessh).toString().replace('__:', '')
